@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Monte o rosto cubista</title>
+<style>
+:root{--bg:#faf8f4;--fg:#222;--card:#fff;--line:#d8d2c6;--acc:#b5532a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d1b18;--fg:#eee;--card:#2a2723;--line:#47423a;--acc:#e08a5c}}
+:root[data-theme="dark"]{--bg:#1d1b18;--fg:#eee;--card:#2a2723;--line:#47423a;--acc:#e08a5c}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;padding:14px}
+h2{font-size:1rem;margin:0 0 6px}
+button{font:inherit;padding:7px 11px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg);cursor:pointer}
+button:hover{border-color:var(--acc)}
+#start{position:fixed;inset:0;background:var(--bg);z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:20px}
+#start h1{font-size:1.4rem;margin:0}
+.sw{display:flex;gap:8px;flex-wrap:wrap}
+.sw button{width:38px;height:38px;border-radius:50%;padding:0;border:2px solid var(--line)}
+#start .sw{justify-content:center}
+#start .sw button{width:64px;height:64px;border-width:3px}
+#start h2{margin:0}
+.sw button.on{outline:3px solid var(--acc);outline-offset:2px}
+#go:disabled{opacity:.4;cursor:not-allowed}
+.how{margin:0;padding-left:20px;font-size:.88rem;line-height:1.45}
+.how li{margin-bottom:5px}
+main{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;align-items:flex-start}
+#stage{position:relative;flex:none;align-self:flex-start;width:min(92vw,560px);height:auto;aspect-ratio:1/1;overflow:hidden;border:1px solid var(--line);touch-action:none}
+.btn{font:inherit;padding:7px 11px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg);cursor:pointer;text-decoration:none}
+.p{position:absolute;isolation:isolate;touch-action:none;cursor:grab}
+.p .t{position:absolute;inset:0;z-index:0;-webkit-mask-size:100% 100%;mask-size:100% 100%;background:#fff}
+.p img{display:block;width:100%;position:relative;z-index:1;mix-blend-mode:multiply;pointer-events:none}
+.p.sel{outline:2px dashed var(--acc)}
+.p.lock{pointer-events:none;cursor:default}
+aside{width:min(92vw,340px);display:flex;flex-direction:column;gap:12px}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--card)}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+.th{width:62px;height:62px;padding:2px;background:#ddd}
+.th img{width:100%;height:100%;object-fit:contain;display:block}
+.dim{opacity:.45}
+.hint{font-size:.8rem;opacity:.75;margin:4px 0 0}
+#res{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:60;display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;padding:16px;color:#fff;text-align:center}
+#res img{max-width:90vw;max-height:70vh}
+</style>
+</head>
+<body>
+<div id="start"><h1>Monte o rosto cubista</h1><p>Escolha a cor de fundo e a cor do rosto para começar.</p><h2>Cor de fundo</h2><div class="sw" id="swStartBg"></div><h2>Cor do rosto</h2><div class="sw" id="swStartFace"></div><button id="go" disabled>Começar</button></div>
+<main>
+<div id="stage"></div>
+<aside>
+  <div class="box"><h2>Alterar a cor de fundo</h2><div class="sw" id="swBg"></div></div>
+  <div class="box"><h2>Alterar a cor do rosto</h2><div class="sw" id="swFace"></div></div>
+  <div class="box"><h2>Como montar o seu rosto</h2><ol class="how"><li>Clique em uma <strong>PEÇA</strong> da bandeja para colocá-la sobre o rosto. Você pode usar a mesma PEÇA mais de uma vez.</li><li><strong>Arraste</strong> a PEÇA até a posição que quiser.</li><li>Com a PEÇA selecionada, use os botões para <strong>girar, ampliar, reduzir ou espelhar</strong>. Use <strong>Para frente</strong> para colocá-la sobre as outras e <strong>Apagar</strong> para retirá-la.</li><li>Escolha uma <strong>cor</strong> para cada PEÇA. Cores diferentes em PEÇAS vizinhas ajudam a destacar os planos da imagem.</li><li>Quando terminar, clique em <strong>Gerar imagem para salvar</strong> e, na janela que abrir, em <strong>Baixar imagem</strong>. Para começar de novo, use <strong>Recomeçar do zero</strong>.</li></ol></div>
+  <div class="box"><h2>Escolha uma PEÇA</h2><div id="tray"></div></div>
+  <div class="box" id="ctl"><h2>PEÇA selecionada</h2>
+    <div class="row">
+      <button data-a="rl">↺ Girar</button><button data-a="rr">↻ Girar</button>
+      <button data-a="up">＋ Ampliar</button><button data-a="dn">− Reduzir</button>
+      <button data-a="fl">Espelhar</button><button data-a="fr">Para frente</button>
+      <button data-a="del">Apagar</button>
+    </div>
+    <h2 style="margin-top:10px">Cor da PEÇA</h2><div class="sw" id="swPiece"></div>
+  </div>
+  <button id="save">Gerar imagem para salvar</button>
+  <button id="reset">Recomeçar do zero</button>
+</aside>
+</main>
+<div id="res"><img id="resImg" alt="Composição"><div class="row" style="justify-content:center"><a id="dl" class="btn" download="composicao-cubista.png">Baixar imagem</a><button id="resX">Fechar</button></div><p>Se o download não começar, clique com o botão direito (ou pressione e segure, no celular) sobre a imagem e escolha salvar.</p></div>
+<script>
+const CORES=["#ff8a1f","#ffd23f","#ef4b3f","#4cc35a","#ffffff"];
+/* Para usar suas imagens: coloque os endereços (PNG, interior branco opaco, fora do contorno transparente). Se vazio, usa as peças de teste. */
+const MINHAS={rosto:null,olhos:[],orelhas:[],narizes:[],bocas:[]};
+
+function mk(fn,w=300,h=300){const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.lineWidth=9;x.lineJoin=x.lineCap="round";x.strokeStyle="#000";x.fillStyle="#fff";fn(x);return c.toDataURL()}
+const sh=(x,f)=>{x.beginPath();f();x.fill();x.stroke()};
+const dot=(x,a,b,r)=>{x.fillStyle="#000";x.beginPath();x.arc(a,b,r,0,7);x.fill();x.fillStyle="#fff"};
+const DEMO={
+ rosto:mk(x=>{sh(x,()=>x.ellipse(300,300,200,255,0,0,7))},600,600),
+ olhos:[
+  mk(x=>{sh(x,()=>{x.moveTo(40,150);x.quadraticCurveTo(150,50,260,150);x.quadraticCurveTo(150,250,40,150)});dot(x,150,150,34)}),
+  mk(x=>{sh(x,()=>{x.moveTo(50,170);x.lineTo(250,120);x.lineTo(210,200);x.closePath()});dot(x,205,150,17)}),
+  mk(x=>{sh(x,()=>x.ellipse(150,150,100,60,0,0,7));x.fillStyle="#000";x.beginPath();x.arc(150,128,30,0,Math.PI);x.fill();x.fillStyle="#fff"})],
+ orelhas:[
+  mk(x=>{sh(x,()=>{x.moveTo(190,40);x.bezierCurveTo(40,40,40,260,190,260);x.bezierCurveTo(130,200,130,100,190,40)});x.beginPath();x.arc(165,150,34,1.6,4.7);x.stroke()}),
+  mk(x=>{sh(x,()=>x.ellipse(150,150,60,110,0,0,7));x.beginPath();x.arc(150,150,26,0,5);x.stroke()})],
+ narizes:[
+  mk(x=>{sh(x,()=>{x.moveTo(150,30);x.lineTo(220,250);x.quadraticCurveTo(150,285,80,250);x.closePath()});dot(x,125,240,9);dot(x,175,240,9)}),
+  mk(x=>{sh(x,()=>{x.moveTo(110,30);x.lineTo(150,160);x.lineTo(70,230);x.quadraticCurveTo(150,290,235,230);x.quadraticCurveTo(180,190,175,150);x.lineTo(160,30);x.closePath()});dot(x,175,225,9)})],
+ bocas:[
+  mk(x=>{sh(x,()=>{x.moveTo(30,150);x.quadraticCurveTo(150,70,270,150);x.quadraticCurveTo(150,250,30,150)});x.beginPath();x.moveTo(30,150);x.quadraticCurveTo(150,178,270,150);x.stroke()}),
+  mk(x=>{sh(x,()=>{x.moveTo(80,110);x.lineTo(230,150);x.lineTo(90,205);x.quadraticCurveTo(60,150,80,110)})})]
+};
+const SRC={rosto:MINHAS.rosto||DEMO.rosto};
+const GRUPOS=[["olhos","Olhos"],["orelhas","Orelhas"],["narizes","Narizes"],["bocas","Bocas"]];
+GRUPOS.forEach(([k])=>{SRC[k]=MINHAS[k].length?MINHAS[k]:DEMO[k]});
+
+const stage=document.getElementById("stage");
+let bg="#ffd23f",items=[],sel=null,uid=0;
+
+function sw(id,cb){const d=document.getElementById(id);CORES.forEach(c=>{const b=document.createElement("button");b.style.background=c;b.title=c;b.onclick=()=>cb(c);d.appendChild(b)})}
+function upd(it){
+  const e=it.el;e.style.left=it.x*100+"%";e.style.top=it.y*100+"%";e.style.width=it.w*100+"%";
+  e.style.transform=`translate(-50%,-50%) rotate(${it.rot}deg) scaleX(${it.flip})`;
+  e.firstChild.style.background=it.color;
+}
+function make(url,o){
+  const it=Object.assign({id:++uid,url,x:.5,y:.5,w:.24,rot:0,flip:1,color:"#ffffff"},o);
+  const e=document.createElement("div");e.className="p"+(it.lock?" lock":"");
+  const t=document.createElement("div");t.className="t";
+  t.style.webkitMaskImage=t.style.maskImage=`url("${url}")`;
+  const im=document.createElement("img");im.src=url;im.draggable=false;
+  e.append(t,im);stage.appendChild(e);it.el=e;
+  if(!it.lock)bind(it);
+  upd(it);return it;
+}
+function bind(it){
+  const e=it.el;let sx,sy,dr=false;
+  e.addEventListener("pointerdown",ev=>{select(it);dr=true;sx=ev.clientX;sy=ev.clientY;e.setPointerCapture(ev.pointerId);ev.preventDefault()});
+  e.addEventListener("pointermove",ev=>{if(!dr)return;const r=stage.getBoundingClientRect();it.x+=(ev.clientX-sx)/r.width;it.y+=(ev.clientY-sy)/r.height;sx=ev.clientX;sy=ev.clientY;upd(it)});
+  e.addEventListener("pointerup",()=>dr=false);
+}
+function select(it){
+  sel=it;items.forEach(i=>i.el.classList.toggle("sel",i===it));
+  document.getElementById("ctl").classList.toggle("dim",!it);
+}
+stage.addEventListener("pointerdown",e=>{if(e.target===stage)select(null)});
+
+const face=make(SRC.rosto,{lock:true,w:.96,color:"#ffffff"});
+sw("swBg",c=>{bg=c;stage.style.background=c});
+sw("swFace",c=>{face.color=c;upd(face)});
+sw("swPiece",c=>{if(sel){sel.color=c;upd(sel)}});
+
+const tray=document.getElementById("tray");
+GRUPOS.forEach(([k,nome])=>{
+  const h=document.createElement("h2");h.textContent=nome;h.style.marginTop="8px";tray.appendChild(h);
+  const r=document.createElement("div");r.className="row";
+  SRC[k].forEach(u=>{
+    const b=document.createElement("button");b.className="th";b.innerHTML=`<img src="${u}" alt="${nome}">`;
+    b.onclick=()=>{const it=make(u,{x:.5+(Math.random()-.5)*.1,y:.5+(Math.random()-.5)*.1});items.push(it);select(it)};
+    r.appendChild(b);
+  });
+  tray.appendChild(r);
+});
+
+document.getElementById("ctl").addEventListener("click",e=>{
+  const a=e.target.dataset.a;if(!a||!sel)return;
+  if(a=="rl")sel.rot-=15;
+  if(a=="rr")sel.rot+=15;
+  if(a=="up")sel.w=Math.min(1,sel.w*1.12);
+  if(a=="dn")sel.w=Math.max(.05,sel.w/1.12);
+  if(a=="fl")sel.flip*=-1;
+  if(a=="fr"){stage.appendChild(sel.el);items=items.filter(i=>i!==sel);items.push(sel)}
+  if(a=="del"){sel.el.remove();items=items.filter(i=>i!==sel);select(null);return}
+  upd(sel);
+});
+
+const load=u=>new Promise(r=>{const i=new Image();i.crossOrigin="anonymous";i.onload=()=>r(i);i.src=u});
+document.getElementById("save").onclick=async()=>{
+  try{
+    const S=1200,c=document.createElement("canvas");c.width=c.height=S;const x=c.getContext("2d");
+    x.fillStyle=bg;x.fillRect(0,0,S,S);
+    for(const it of [face,...items]){
+      const im=await load(it.url),w=it.w*S,h=w*im.height/im.width;
+      const o=document.createElement("canvas");o.width=im.width;o.height=im.height;const g=o.getContext("2d");
+      g.fillStyle=it.color;g.fillRect(0,0,o.width,o.height);
+      g.globalCompositeOperation="destination-in";g.drawImage(im,0,0);
+      g.globalCompositeOperation="multiply";g.drawImage(im,0,0);
+      x.save();x.translate(it.x*S,it.y*S);x.rotate(it.rot*Math.PI/180);x.scale(it.flip,1);x.drawImage(o,-w/2,-h/2,w,h);x.restore();
+    }
+    const url=c.toDataURL("image/png");
+    document.getElementById("resImg").src=url;document.getElementById("dl").href=url;document.getElementById("res").style.display="flex";
+  }catch(err){alert("Não foi possível gerar a imagem. Se você usa imagens de outro endereço, elas precisam permitir esse uso.")}
+};
+document.getElementById("resX").onclick=()=>document.getElementById("res").style.display="none";
+let rc=null;
+document.getElementById("reset").onclick=function(){
+  if(!rc){this.textContent="Clique de novo para confirmar";rc=setTimeout(()=>{rc=null;this.textContent="Recomeçar do zero"},3000);return}
+  clearTimeout(rc);rc=null;this.textContent="Recomeçar do zero";
+  items.forEach(i=>i.el.remove());items=[];select(null);
+  face.color="#ffffff";upd(face);
+  pbg=pface=null;go.disabled=true;document.querySelectorAll("#start .sw button").forEach(x=>x.classList.remove("on"));
+  document.getElementById("start").style.display="flex";
+};
+
+let pbg=null,pface=null;
+const go=document.getElementById("go");
+function pick(id,lista,cb){const d=document.getElementById(id);lista.forEach(c=>{const b=document.createElement("button");b.style.background=c;b.title=c;b.onclick=()=>{cb(c);[...d.children].forEach(x=>x.classList.toggle("on",x===b));go.disabled=!(pbg&&pface)};d.appendChild(b)})}
+pick("swStartBg",CORES.slice(0,4),c=>pbg=c);
+pick("swStartFace",CORES,c=>pface=c);
+go.onclick=()=>{bg=pbg;stage.style.background=bg;face.color=pface;upd(face);document.getElementById("start").style.display="none"};
+select(null);
+</script>
+</body>
+</html>
